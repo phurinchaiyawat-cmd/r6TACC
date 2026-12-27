@@ -24,6 +24,9 @@ const imageUploadInput = document.getElementById('imageUpload');
 const uploadImageBtn = document.getElementById('uploadImageBtn');
 const templateSelect = document.getElementById('templateSelect');
 const infoMessageBox = document.getElementById('infoMessageBox');
+const stickerSizeControls = document.getElementById('stickerSizeControls');
+const stickerWidthInput = document.getElementById('stickerWidthInput');
+const stickerHeightInput = document.getElementById('stickerHeightInput');
 
 const confirmationModal = document.getElementById('confirmationModal');
 const confirmationMessage = document.getElementById('confirmationMessage');
@@ -443,6 +446,7 @@ function removePlacedElement(element) {
     }
     if (element === selectedSticker) {
         selectedSticker = null;
+        stickerSizeControls.hidden = true;
     }
     if (element.dataset.objectUrl) {
         URL.revokeObjectURL(element.dataset.objectUrl);
@@ -451,6 +455,11 @@ function removePlacedElement(element) {
 }
 
 function selectPlacedImage(imageElement) {
+    if (selectedSticker) {
+        selectedSticker.classList.remove('selected-sticker');
+        selectedSticker = null;
+    }
+    stickerSizeControls.hidden = true;
     if (selectedImage) {
         selectedImage.classList.remove('selected-image');
     }
@@ -460,12 +469,33 @@ function selectPlacedImage(imageElement) {
 }
 
 function selectPlacedSticker(stickerElement) {
+    if (selectedImage) {
+        selectedImage.classList.remove('selected-image');
+        selectedImage = null;
+    }
     if (selectedSticker) {
         selectedSticker.classList.remove('selected-sticker');
     }
     selectedSticker = stickerElement;
     selectedSticker.classList.add('selected-sticker');
+    stickerWidthInput.value = Math.round(selectedSticker.offsetWidth);
+    stickerHeightInput.value = Math.round(selectedSticker.offsetHeight);
+    stickerSizeControls.hidden = false;
 }
+
+stickerWidthInput.addEventListener('input', () => {
+    const width = Number(stickerWidthInput.value);
+    if (selectedSticker && Number.isFinite(width) && width >= 20) {
+        selectedSticker.style.width = `${width}px`;
+    }
+});
+
+stickerHeightInput.addEventListener('input', () => {
+    const height = Number(stickerHeightInput.value);
+    if (selectedSticker && Number.isFinite(height) && height >= 20) {
+        selectedSticker.style.height = `${height}px`;
+    }
+});
 
 stickerBorderColorInput.addEventListener('input', () => {
     if (selectedImage) {
@@ -776,6 +806,10 @@ function makeStickerDraggable(stickerElement) {
             const localY = -deltaX * Math.sin(angle) + deltaY * Math.cos(angle);
             stickerElement.style.width = `${Math.max(20, startWidth + localX)}px`;
             stickerElement.style.height = `${Math.max(20, startHeight + localY)}px`;
+            if (stickerElement === selectedSticker) {
+                stickerWidthInput.value = Math.round(stickerElement.offsetWidth);
+                stickerHeightInput.value = Math.round(stickerElement.offsetHeight);
+            }
         } else if (interaction === 'rotate') {
             const rect = stickerElement.getBoundingClientRect();
             const pointerAngle = Math.atan2(
@@ -1059,6 +1093,7 @@ canvasContainer.addEventListener('click', (event) => {
         if (selectedSticker) {
             selectedSticker.classList.remove('selected-sticker');
             selectedSticker = null;
+            stickerSizeControls.hidden = true;
         }
     }
 });
