@@ -798,10 +798,24 @@ function makeStickerDraggable(stickerElement) {
     let startY = 0;
     let startLeft = 0;
     let startTop = 0;
+    let startWidth = 0;
+    let startHeight = 0;
     let startRotation = 0;
     let pointerStartAngle = 0;
 
     stickerElement.addEventListener('pointerdown', (event) => {
+        if (event.button === 2) {
+            event.preventDefault();
+            selectPlacedSticker(stickerElement);
+            activePointerId = event.pointerId;
+            stickerElement.setPointerCapture(activePointerId);
+            startX = event.clientX;
+            startY = event.clientY;
+            startWidth = stickerElement.offsetWidth;
+            startHeight = stickerElement.offsetHeight;
+            interaction = 'resize';
+            return;
+        }
         if (event.button !== 0) return;
         if (stickerElement !== selectedSticker && selectedSticker) {
             selectedSticker.classList.remove('selected-sticker');
@@ -837,6 +851,11 @@ function makeStickerDraggable(stickerElement) {
             const maxY = containerRect.height - stickerElement.offsetHeight;
             stickerElement.style.left = `${Math.max(0, Math.min(startLeft + event.clientX - startX, maxX))}px`;
             stickerElement.style.top = `${Math.max(0, Math.min(startTop + event.clientY - startY, maxY))}px`;
+        } else if (interaction === 'resize') {
+            stickerElement.style.width = `${Math.max(20, startWidth + event.clientX - startX)}px`;
+            stickerElement.style.height = `${Math.max(20, startHeight + event.clientY - startY)}px`;
+            stickerWidthInput.value = Math.round(stickerElement.offsetWidth);
+            stickerHeightInput.value = Math.round(stickerElement.offsetHeight);
         } else if (interaction === 'rotate') {
             const rect = stickerElement.getBoundingClientRect();
             const pointerAngle = Math.atan2(
