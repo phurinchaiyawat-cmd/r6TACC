@@ -58,22 +58,24 @@
                         <input type="range" id="penThickness" min="1" max="20" value="3" class="w-full">
                         <span id="thicknessValue" class="text-sm text-gray-400 mt-1 block text-right">3px</span>
                     </div>
-                    <div>
-                        <label for="textSize" class="block text-sm font-medium text-gray-300 mb-1">Text size:</label>
-                        <input type="range" id="textSize" min="12" max="64" value="24" class="w-full">
-                        <span id="textSizeValue" class="text-sm text-gray-400 mt-1 block text-right">24px</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button id="textBorderBtn" type="button" class="bg-gray-700 text-white py-2 px-3 rounded-md hover:bg-purple-600 transition duration-300" aria-pressed="false">
-                            <i class="mdi mdi-format-text-variant text-lg"></i> Text border
-                        </button>
-                        <label for="textBorderColor" class="text-xs text-gray-300">Border color</label>
-                        <input type="color" id="textBorderColor" value="#000000" aria-label="Text border color" title="Text border color" class="w-9 h-8 p-0.5 rounded border border-gray-600 bg-gray-700">
-                    </div>
-                    <div>
-                        <label for="textBorderWidth" class="block text-sm font-medium text-gray-300 mb-1">Border thickness:</label>
-                        <input type="range" id="textBorderWidth" min="1" max="10" value="2" class="w-full">
-                        <span id="textBorderWidthValue" class="text-sm text-gray-400 mt-1 block text-right">2px</span>
+                    <div id="textOptionsPanel" class="flex flex-col gap-4" hidden>
+                        <div>
+                            <label for="textSize" class="block text-sm font-medium text-gray-300 mb-1">Text size:</label>
+                            <input type="range" id="textSize" min="12" max="64" value="24" class="w-full">
+                            <span id="textSizeValue" class="text-sm text-gray-400 mt-1 block text-right">24px</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="textBorderBtn" type="button" class="bg-gray-700 text-white py-2 px-3 rounded-md hover:bg-purple-600 transition duration-300" aria-pressed="false">
+                                <i class="mdi mdi-format-text-variant text-lg"></i> Text border
+                            </button>
+                            <label for="textBorderColor" class="text-xs text-gray-300">Border color</label>
+                            <input type="color" id="textBorderColor" value="#000000" aria-label="Text border color" title="Text border color" class="w-9 h-8 p-0.5 rounded border border-gray-600 bg-gray-700">
+                        </div>
+                        <div>
+                            <label for="textBorderWidth" class="block text-sm font-medium text-gray-300 mb-1">Border thickness:</label>
+                            <input type="range" id="textBorderWidth" min="1" max="10" value="2" class="w-full">
+                            <span id="textBorderWidthValue" class="text-sm text-gray-400 mt-1 block text-right">2px</span>
+                        </div>
                     </div>
                     <div class="grid grid-cols-4 gap-2 overflow-y-auto">
                         <button id="penToolBtn" class="flex-1 bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-600 transition duration-300 ease-in-out">
@@ -184,6 +186,6 @@
     </div>
 
     <!-- External JavaScript -->
-    <script src="script.js?v=text-border-controls"></script>
+    <script src="script.js?v=text-option-visibility"></script>
 </body>
 </html>
