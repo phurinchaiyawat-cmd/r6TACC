@@ -812,7 +812,11 @@ function makeStickerDraggable(stickerElement) {
 
     stickerElement.addEventListener('pointerdown', (event) => {
         if (event.button !== 0) return;
-        selectPlacedSticker(stickerElement);
+        if (stickerElement !== selectedSticker && selectedSticker) {
+            selectedSticker.classList.remove('selected-sticker');
+            selectedSticker = null;
+            stickerSizeControls.hidden = true;
+        }
         activePointerId = event.pointerId;
         stickerElement.setPointerCapture(activePointerId);
         startX = event.clientX;
@@ -882,15 +886,9 @@ function makeStickerDraggable(stickerElement) {
     stickerElement.addEventListener('pointerup', finishStickerInteraction);
     stickerElement.addEventListener('pointercancel', finishStickerInteraction);
 
-    stickerElement.addEventListener('click', () => selectPlacedSticker(stickerElement));
-
-    // Right-click to apply the selected border color to this sticker
     stickerElement.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        const borderColor = stickerBorderColorInput.value;
         selectPlacedSticker(stickerElement);
-        stickerElement.dataset.borderColor = borderColor;
-        stickerElement.style.borderColor = borderColor;
     });
 
     // Double-click to delete a sticker
@@ -1255,7 +1253,6 @@ document.addEventListener('keydown', (e) => {
         canvasContainer.appendChild(newSticker);
         droppedStickers.push(newSticker);
         makeStickerDraggable(newSticker);
-        selectPlacedSticker(newSticker);
     }
 
     // Tool selection shortcuts
