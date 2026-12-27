@@ -21,6 +21,7 @@ const attackerGadgetsContainer = document.getElementById('attackerGadgetsContain
 const defenderGadgetsContainer = document.getElementById('defenderGadgetsContainer');
 
 const imageUploadInput = document.getElementById('imageUpload');
+const uploadImageBtn = document.getElementById('uploadImageBtn');
 const templateSelect = document.getElementById('templateSelect');
 const infoMessageBox = document.getElementById('infoMessageBox');
 
@@ -1066,6 +1067,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 // --- Image Layer Upload ---
+
+uploadImageBtn.addEventListener('click', () => imageUploadInput.click());
 
 imageUploadInput.addEventListener('change', (e) => {
     const files = Array.from(e.target.files || []);
