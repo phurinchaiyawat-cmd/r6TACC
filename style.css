@@ -88,20 +88,29 @@ body {
     outline: 1px solid rgba(255, 255, 255, 0.8);
 }
 
-.text-sticker {
-    width: auto;
-    height: auto;
-    min-width: 30px;
-    min-height: 30px;
-    padding: 2px 6px;
-    border-style: solid;
-    border-radius: 4px;
-    background-color: rgba(0, 0, 0, 0.35);
-    font-weight: 700;
+.map-text {
+    position: absolute;
+    z-index: 40;
+    min-width: 12px;
+    min-height: 1.2em;
+    color: #00e6ff;
+    font-weight: 600;
     line-height: 1.2;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    user-select: none;
+    cursor: grab;
+    touch-action: none;
+}
+
+.map-text[contenteditable="true"] {
+    cursor: text;
+    user-select: text;
+    outline: 1px dashed rgba(255, 255, 255, 0.8);
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.map-text:active {
+    cursor: grabbing;
 }
 
 .dropped-sticker.selected-sticker {
@@ -175,26 +184,6 @@ body {
     outline: 1px dashed rgba(255, 255, 255, 0.8);
 }
 
-.map-text {
-    position: absolute;
-    z-index: 40;
-    min-width: 24px;
-    min-height: 1.2em;
-    padding: 2px 4px;
-    color: #00e6ff;
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.2;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    cursor: text;
-    outline: none;
-}
-
-.map-text:focus {
-    outline: 1px dashed rgba(255, 255, 255, 0.8);
-    background: rgba(0, 0, 0, 0.25);
-}
 
 .image-handle,
 .image-delete-button {

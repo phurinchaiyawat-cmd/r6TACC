@@ -9,6 +9,9 @@ const thicknessValueSpan = document.getElementById('thicknessValue');
 const penToolBtn = document.getElementById('penToolBtn');
 const eraserToolBtn = document.getElementById('eraserToolBtn');
 const arrowToolBtn = document.getElementById('arrowToolBtn');
+const textToolBtn = document.getElementById('textToolBtn');
+const textSizeInput = document.getElementById('textSize');
+const textSizeValue = document.getElementById('textSizeValue');
 
 const resetDrawingBtn = document.getElementById('resetDrawingBtn');
 const resetIconsBtn = document.getElementById('resetIconsBtn');
@@ -33,11 +36,6 @@ const confirmNoBtn = document.getElementById('confirmNo');
 const stickerBorderColorInput = document.getElementById('stickerBorderColor');
 const stickerBorderWidthInput = document.getElementById('stickerBorderWidth');
 const stickerBorderWidthValue = document.getElementById('stickerBorderWidthValue');
-const textContentInput = document.getElementById('textContentInput');
-const addTextBtn = document.getElementById('addTextBtn');
-const textSizeInput = document.getElementById('textSize');
-const textSizeValue = document.getElementById('textSizeValue');
-const textColorInput = document.getElementById('textColor');
 
 // floor controls
 const floorControls = document.getElementById('floorControls');
@@ -48,6 +46,7 @@ const currentFloorNameSpan = document.getElementById('currentFloorName');
 let isDrawing = false;
 let isErasing = false;
 let isArrowToolActive = false; // State for arrow tool
+let isTextToolActive = false;
 let lastX = 0; // Used for continuous drawing (pen/eraser)
 let lastY = 0; // Used for continuous drawing (pen/eraser)
 
@@ -63,6 +62,7 @@ let currentPenThickness = parseInt(penThicknessInput.value);
 let droppedStickers = []; // Array to store dropped sticker elements for reset
 let selectedImage = null;
 let selectedSticker = null;
+let selectedText = null;
 
 // Variable to store the function to execute after confirmation
 let pendingResetAction = null;
@@ -159,6 +159,76 @@ function drawArrowhead(context, fromX, fromY, toX, toY, arrowHeadSize) {
     context.stroke();
 }
 
+function addMapText(left, top) {
+    const textElement = document.createElement('div');
+    textElement.className = 'map-text';
+    textElement.contentEditable = 'true';
+    textElement.spellcheck = false;
+    textElement.setAttribute('role', 'textbox');
+    textElement.setAttribute('aria-label', 'Map text');
+    textElement.style.left = `${left}px`;
+    textElement.style.top = `${top}px`;
+    textElement.style.color = currentPenColor;
+    textElement.dataset.textColor = currentPenColor;
+    textElement.style.fontSize = `${textSizeInput.value}px`;
+    canvasContainer.appendChild(textElement);
+    droppedStickers.push(textElement);
+    selectPlacedText(textElement);
+    textElement.focus();
+
+    textElement.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            textElement.blur();
+        } else if (event.key === 'Escape') {
+            deleteSticker(textElement);
+        }
+    });
+
+    textElement.addEventListener('blur', () => {
+        textElement.contentEditable = 'false';
+        if (!textElement.textContent.trim()) {
+            deleteSticker(textElement);
+        }
+    });
+
+    let activePointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let startLeft = 0;
+    let startTop = 0;
+
+    textElement.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || document.activeElement === textElement) return;
+        event.preventDefault();
+        selectPlacedText(textElement);
+        activePointerId = event.pointerId;
+        textElement.setPointerCapture(activePointerId);
+        startX = event.clientX;
+        startY = event.clientY;
+        startLeft = textElement.offsetLeft;
+        startTop = textElement.offsetTop;
+    });
+
+    textElement.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== activePointerId) return;
+        const maxLeft = canvasContainer.clientWidth - textElement.offsetWidth;
+        const maxTop = canvasContainer.clientHeight - textElement.offsetHeight;
+        textElement.style.left = `${Math.max(0, Math.min(startLeft + event.clientX - startX, maxLeft))}px`;
+        textElement.style.top = `${Math.max(0, Math.min(startTop + event.clientY - startY, maxTop))}px`;
+    });
+
+    const finishTextDrag = (event) => {
+        if (event.pointerId === activePointerId) activePointerId = null;
+    };
+    textElement.addEventListener('pointerup', finishTextDrag);
+    textElement.addEventListener('pointercancel', finishTextDrag);
+    textElement.addEventListener('dblclick', (event) => {
+        event.stopPropagation();
+        deleteSticker(textElement);
+    });
+}
+
 /**
  * Handles the start of a drawing/sticker interaction.
  * @param {MouseEvent|TouchEvent} e - The event.
@@ -172,6 +242,11 @@ function startDrawing(e) {
 
     const currentCanvasX = clientX - rect.left;
     const currentCanvasY = clientY - rect.top;
+
+    if (isTextToolActive) {
+        addMapText(currentCanvasX, currentCanvasY);
+        return;
+    }
 
     // If clicking on an existing dropped sticker, prevent drawing tools from activating
     if (e.target.classList.contains('dropped-sticker')) {
@@ -305,51 +380,17 @@ drawingCanvas.addEventListener('touchmove', (e) => {
 drawingCanvas.addEventListener('touchend', stopDrawing);
 drawingCanvas.addEventListener('touchcancel', cancelDrawing); // Use cancelDrawing for touchcancel
 
-canvasContainer.addEventListener('dblclick', (event) => {
-    if (event.target !== drawingCanvas) return;
-
-    const rect = canvasContainer.getBoundingClientRect();
-    const text = document.createElement('div');
-    text.className = 'map-text';
-    text.contentEditable = 'true';
-    text.spellcheck = false;
-    text.setAttribute('role', 'textbox');
-    text.setAttribute('aria-label', 'Map text');
-    text.style.left = `${event.clientX - rect.left}px`;
-    text.style.top = `${event.clientY - rect.top}px`;
-    text.style.color = currentPenColor;
-    canvasContainer.appendChild(text);
-    droppedStickers.push(text);
-    text.focus();
-
-    text.addEventListener('keydown', (keyEvent) => {
-        if (keyEvent.key === 'Enter' && !keyEvent.shiftKey) {
-            keyEvent.preventDefault();
-            text.blur();
-        } else if (keyEvent.key === 'Escape' && !text.textContent.trim()) {
-            text.remove();
-            droppedStickers = droppedStickers.filter((element) => element !== text);
-        }
-    });
-
-    text.addEventListener('blur', () => {
-        if (!text.textContent.trim()) {
-            text.remove();
-            droppedStickers = droppedStickers.filter((element) => element !== text);
-        }
-    });
-});
 
 // --- Tool Controls ---
 
-function setActiveTool(toolBtn, isPen, isEraser, isArrow) {
+function setActiveTool(toolBtn, isPen, isEraser, isArrow, isText = false) {
     // List all tool buttons to iterate
-    const allToolButtons = [penToolBtn, eraserToolBtn, arrowToolBtn];
+    const allToolButtons = [penToolBtn, eraserToolBtn, arrowToolBtn, textToolBtn];
 
     // Remove all specific active background colors and borders from all buttons
     allToolButtons.forEach(btn => {
         btn.classList.remove(
-            'bg-green-600', 'bg-blue-600', 'bg-yellow-600'
+            'bg-green-600', 'bg-blue-600', 'bg-yellow-600', 'bg-purple-600'
         );
         // Add the base inactive background color and transparent border
         btn.classList.add('bg-gray-800');
@@ -367,12 +408,15 @@ function setActiveTool(toolBtn, isPen, isEraser, isArrow) {
             toolBtn.classList.add('bg-blue-600');
         } else if (isEraser) {
             toolBtn.classList.add('bg-yellow-600');
+        } else if (isText) {
+            toolBtn.classList.add('bg-purple-600');
         }
     }
 
     isDrawing = false; // Ensure drawing is reset when changing tools
     isErasing = isEraser;
     isArrowToolActive = isArrow; // Set arrow tool state
+    isTextToolActive = isText;
     canvasState = null; // Clear any active canvas state when tool changes
     arrowStartX = 0;
     arrowStartY = 0;
@@ -387,11 +431,22 @@ function setActiveTool(toolBtn, isPen, isEraser, isArrow) {
 
 penColorInput.addEventListener('input', (e) => {
     currentPenColor = e.target.value;
+    if (selectedText) {
+        selectedText.style.color = currentPenColor;
+        selectedText.dataset.textColor = currentPenColor;
+    }
 });
 
 penThicknessInput.addEventListener('input', (e) => {
     currentPenThickness = parseInt(e.target.value);
     thicknessValueSpan.textContent = `${currentPenThickness}px`;
+});
+
+textSizeInput.addEventListener('input', () => {
+    textSizeValue.textContent = `${textSizeInput.value}px`;
+    if (selectedText) {
+        selectedText.style.fontSize = `${textSizeInput.value}px`;
+    }
 });
 
 penToolBtn.addEventListener('click', () => {
@@ -409,6 +464,10 @@ arrowToolBtn.addEventListener('click', () => { // Arrow tool click handler
     // showInfoMessage('Arrow tool selected.');
 });
 
+textToolBtn.addEventListener('click', () => {
+    setActiveTool(textToolBtn, false, false, false, true);
+});
+
 // Initialize tool button states
 setActiveTool(penToolBtn, true, false, false); // Pen is default
 
@@ -423,24 +482,24 @@ resetDrawingBtn.addEventListener('click', () => {
 });
 
 resetIconsBtn.addEventListener('click', () => {
-    showConfirmation('Are you sure you want to remove all icons and images?', () => {
+    showConfirmation('Are you sure you want to remove all icons, images, and text?', () => {
         droppedStickers.forEach(sticker => {
             removePlacedElement(sticker);
         });
         droppedStickers = [];
-        showInfoMessage('All icons and images removed!');
+        showInfoMessage('All icons, images, and text removed!');
     });
 });
 
 resetAllBtn.addEventListener('click', () => {
-    showConfirmation('Are you sure you want to reset everything (drawing, icons, and images)?', () => {
+    showConfirmation('Are you sure you want to reset everything (drawing, icons, images, and text)?', () => {
         ctx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
         droppedStickers.forEach(sticker => {
             removePlacedElement(sticker);
         });
         droppedStickers = [];
         selectedImage = null;
-        showInfoMessage('All cleared: drawing, icons, and images removed!');
+        showInfoMessage('All cleared: drawing, icons, images, and text removed!');
     });
 });
 
@@ -451,6 +510,9 @@ function removePlacedElement(element) {
     if (element === selectedSticker) {
         selectedSticker = null;
     }
+    if (element === selectedText) {
+        selectedText = null;
+    }
     if (element.dataset.objectUrl) {
         URL.revokeObjectURL(element.dataset.objectUrl);
     }
@@ -458,6 +520,7 @@ function removePlacedElement(element) {
 }
 
 function selectPlacedImage(imageElement) {
+    selectedText = null;
     if (selectedSticker) {
         selectedSticker.classList.remove('selected-sticker');
         selectedSticker = null;
@@ -474,6 +537,7 @@ function selectPlacedImage(imageElement) {
 }
 
 function selectPlacedSticker(stickerElement) {
+    selectedText = null;
     if (selectedImage) {
         selectedImage.classList.remove('selected-image');
         selectedImage = null;
@@ -487,11 +551,22 @@ function selectPlacedSticker(stickerElement) {
     const borderWidth = selectedSticker.dataset.borderWidth || '2';
     stickerBorderWidthInput.value = borderWidth;
     stickerBorderWidthValue.textContent = `${borderWidth}px`;
-    if (selectedSticker.classList.contains('text-sticker')) {
-        textSizeInput.value = parseInt(selectedSticker.style.fontSize, 10) || textSizeInput.value;
-        textSizeValue.textContent = `${textSizeInput.value}px`;
-        textColorInput.value = selectedSticker.dataset.textColor || textColorInput.value;
+}
+
+function selectPlacedText(textElement) {
+    if (selectedImage) {
+        selectedImage.classList.remove('selected-image');
+        selectedImage = null;
     }
+    if (selectedSticker) {
+        selectedSticker.classList.remove('selected-sticker');
+        selectedSticker = null;
+    }
+    selectedText = textElement;
+    textSizeInput.value = parseInt(textElement.style.fontSize, 10) || 24;
+    textSizeValue.textContent = `${textSizeInput.value}px`;
+    currentPenColor = textElement.dataset.textColor || currentPenColor;
+    penColorInput.value = currentPenColor;
 }
 
 stickerBorderColorInput.addEventListener('input', () => {
@@ -513,20 +588,6 @@ stickerBorderWidthInput.addEventListener('input', () => {
     } else if (selectedSticker) {
         selectedSticker.dataset.borderWidth = borderWidth;
         selectedSticker.style.borderWidth = `${borderWidth}px`;
-    }
-});
-
-textSizeInput.addEventListener('input', () => {
-    textSizeValue.textContent = `${textSizeInput.value}px`;
-    if (selectedSticker && selectedSticker.classList.contains('text-sticker')) {
-        selectedSticker.style.fontSize = `${textSizeInput.value}px`;
-    }
-});
-
-textColorInput.addEventListener('input', () => {
-    if (selectedSticker && selectedSticker.classList.contains('text-sticker')) {
-        selectedSticker.dataset.textColor = textColorInput.value;
-        selectedSticker.style.color = textColorInput.value;
     }
 });
 
@@ -893,41 +954,6 @@ function deleteSticker(stickerElement) {
     // showInfoMessage('Icon deleted!');
 }
 
-function addTextSticker() {
-    const text = textContentInput.value.trim();
-    if (!text) {
-        showInfoMessage('Enter text before adding it to the map.');
-        textContentInput.focus();
-        return;
-    }
-
-    const textSticker = document.createElement('div');
-    textSticker.classList.add('dropped-sticker', 'text-sticker');
-    textSticker.textContent = text;
-    textSticker.dataset.borderColor = stickerBorderColorInput.value;
-    textSticker.dataset.borderWidth = stickerBorderWidthInput.value;
-    textSticker.dataset.textColor = textColorInput.value;
-    textSticker.style.borderColor = stickerBorderColorInput.value;
-    textSticker.style.borderWidth = `${stickerBorderWidthInput.value}px`;
-    textSticker.style.fontSize = `${textSizeInput.value}px`;
-    textSticker.style.color = textColorInput.value;
-    textSticker.style.left = `${lastKnownMouseX}px`;
-    textSticker.style.top = `${lastKnownMouseY}px`;
-
-    canvasContainer.appendChild(textSticker);
-    droppedStickers.push(textSticker);
-    makeStickerDraggable(textSticker);
-    selectPlacedSticker(textSticker);
-    textContentInput.value = '';
-}
-
-addTextBtn.addEventListener('click', addTextSticker);
-textContentInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-        addTextSticker();
-    }
-});
-
 function addImageLayer(file, clientX, clientY) {
     if (!file.type.startsWith('image/')) {
         showInfoMessage('Please choose an image file.');
@@ -1152,6 +1178,9 @@ canvasContainer.addEventListener('click', (event) => {
             selectedSticker.classList.remove('selected-sticker');
             selectedSticker = null;
         }
+        if (!isTextToolActive) {
+            selectedText = null;
+        }
     }
 });
 
@@ -1179,7 +1208,7 @@ document.addEventListener('keydown', (e) => {
 
     // Prevent default browser behavior for common shortcuts (e.g., F5 for refresh)
     if (e.key === 'F' || e.key === 'R' || e.key === 'D' || e.key === 'H' || e.key === 'C' ||
-        e.key === 'B' || e.key === 'A' || e.key === 'E') {
+        e.key === 'B' || e.key === 'A' || e.key === 'E' || e.key === 'T') {
         e.preventDefault();
     }
 
@@ -1233,6 +1262,9 @@ document.addEventListener('keydown', (e) => {
     } else if (e.code === 'KeyE') {
         setActiveTool(eraserToolBtn, false, true, false);
         showInfoMessage('Eraser tool selected.');
+    } else if (e.code === 'KeyT') {
+        setActiveTool(textToolBtn, false, false, false, true);
+        showInfoMessage('Text tool selected.');
     }
 });
 
