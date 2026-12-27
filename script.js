@@ -12,6 +12,10 @@ const arrowToolBtn = document.getElementById('arrowToolBtn');
 const textToolBtn = document.getElementById('textToolBtn');
 const textSizeInput = document.getElementById('textSize');
 const textSizeValue = document.getElementById('textSizeValue');
+const textBorderBtn = document.getElementById('textBorderBtn');
+const textBorderColorInput = document.getElementById('textBorderColor');
+const textBorderWidthInput = document.getElementById('textBorderWidth');
+const textBorderWidthValue = document.getElementById('textBorderWidthValue');
 
 const resetDrawingBtn = document.getElementById('resetDrawingBtn');
 const resetIconsBtn = document.getElementById('resetIconsBtn');
@@ -63,6 +67,9 @@ let droppedStickers = []; // Array to store dropped sticker elements for reset
 let selectedImage = null;
 let selectedSticker = null;
 let selectedText = null;
+let isTextBorderActive = false;
+let currentTextBorderColor = textBorderColorInput.value;
+let currentTextBorderWidth = parseInt(textBorderWidthInput.value, 10);
 
 // Variable to store the function to execute after confirmation
 let pendingResetAction = null;
@@ -171,6 +178,10 @@ function addMapText(left, top) {
     textElement.style.color = currentPenColor;
     textElement.dataset.textColor = currentPenColor;
     textElement.style.fontSize = `${textSizeInput.value}px`;
+    textElement.dataset.borderEnabled = String(isTextBorderActive);
+    textElement.dataset.borderColor = currentTextBorderColor;
+    textElement.dataset.borderWidth = String(currentTextBorderWidth);
+    applyTextBorder(textElement);
     canvasContainer.appendChild(textElement);
     droppedStickers.push(textElement);
     selectPlacedText(textElement);
@@ -449,6 +460,46 @@ textSizeInput.addEventListener('input', () => {
     }
 });
 
+function applyTextBorder(textElement) {
+    const borderEnabled = textElement.dataset.borderEnabled === 'true';
+    const borderColor = textElement.dataset.borderColor || currentTextBorderColor;
+    const borderWidth = parseInt(textElement.dataset.borderWidth, 10) || currentTextBorderWidth;
+    textElement.style.webkitTextStroke = `${borderEnabled ? borderWidth : 0}px ${borderColor}`;
+    textElement.style.paintOrder = 'stroke fill';
+}
+
+function updateTextBorderButton() {
+    textBorderBtn.classList.toggle('bg-purple-600', isTextBorderActive);
+    textBorderBtn.classList.toggle('bg-gray-700', !isTextBorderActive);
+    textBorderBtn.setAttribute('aria-pressed', String(isTextBorderActive));
+}
+
+textBorderBtn.addEventListener('click', () => {
+    isTextBorderActive = !isTextBorderActive;
+    if (selectedText) {
+        selectedText.dataset.borderEnabled = String(isTextBorderActive);
+        applyTextBorder(selectedText);
+    }
+    updateTextBorderButton();
+});
+
+textBorderColorInput.addEventListener('input', () => {
+    currentTextBorderColor = textBorderColorInput.value;
+    if (selectedText) {
+        selectedText.dataset.borderColor = currentTextBorderColor;
+        applyTextBorder(selectedText);
+    }
+});
+
+textBorderWidthInput.addEventListener('input', () => {
+    currentTextBorderWidth = parseInt(textBorderWidthInput.value, 10);
+    textBorderWidthValue.textContent = `${currentTextBorderWidth}px`;
+    if (selectedText) {
+        selectedText.dataset.borderWidth = String(currentTextBorderWidth);
+        applyTextBorder(selectedText);
+    }
+});
+
 penToolBtn.addEventListener('click', () => {
     setActiveTool(penToolBtn, true, false, false);
     // showInfoMessage('Pen tool selected.');
@@ -568,6 +619,13 @@ function selectPlacedText(textElement) {
     textSizeValue.textContent = `${textSizeInput.value}px`;
     currentPenColor = textElement.dataset.textColor || currentPenColor;
     penColorInput.value = currentPenColor;
+    isTextBorderActive = textElement.dataset.borderEnabled === 'true';
+    currentTextBorderColor = textElement.dataset.borderColor || '#000000';
+    currentTextBorderWidth = parseInt(textElement.dataset.borderWidth, 10) || 2;
+    textBorderColorInput.value = currentTextBorderColor;
+    textBorderWidthInput.value = String(currentTextBorderWidth);
+    textBorderWidthValue.textContent = `${currentTextBorderWidth}px`;
+    updateTextBorderButton();
 }
 
 stickerBorderColorInput.addEventListener('input', () => {
