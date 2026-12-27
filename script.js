@@ -31,6 +31,13 @@ const confirmYesBtn = document.getElementById('confirmYes');
 const confirmNoBtn = document.getElementById('confirmNo');
 
 const stickerBorderColorInput = document.getElementById('stickerBorderColor');
+const stickerBorderWidthInput = document.getElementById('stickerBorderWidth');
+const stickerBorderWidthValue = document.getElementById('stickerBorderWidthValue');
+const textContentInput = document.getElementById('textContentInput');
+const addTextBtn = document.getElementById('addTextBtn');
+const textSizeInput = document.getElementById('textSize');
+const textSizeValue = document.getElementById('textSizeValue');
+const textColorInput = document.getElementById('textColor');
 
 // floor controls
 const floorControls = document.getElementById('floorControls');
@@ -55,6 +62,7 @@ let currentPenThickness = parseInt(penThicknessInput.value);
 
 let droppedStickers = []; // Array to store dropped sticker elements for reset
 let selectedImage = null;
+let selectedSticker = null;
 
 // Variable to store the function to execute after confirmation
 let pendingResetAction = null;
@@ -405,6 +413,9 @@ function removePlacedElement(element) {
     if (element === selectedImage) {
         selectedImage = null;
     }
+    if (element === selectedSticker) {
+        selectedSticker = null;
+    }
     if (element.dataset.objectUrl) {
         URL.revokeObjectURL(element.dataset.objectUrl);
     }
@@ -412,18 +423,76 @@ function removePlacedElement(element) {
 }
 
 function selectPlacedImage(imageElement) {
+    if (selectedSticker) {
+        selectedSticker.classList.remove('selected-object');
+        selectedSticker = null;
+    }
     if (selectedImage) {
         selectedImage.classList.remove('selected-image');
     }
     selectedImage = imageElement;
     selectedImage.classList.add('selected-image');
     stickerBorderColorInput.value = selectedImage.dataset.borderColor || stickerBorderColorInput.value;
+    const borderWidth = selectedImage.dataset.borderWidth || '2';
+    stickerBorderWidthInput.value = borderWidth;
+    stickerBorderWidthValue.textContent = `${borderWidth}px`;
+}
+
+function selectPlacedSticker(stickerElement) {
+    if (selectedImage) {
+        selectedImage.classList.remove('selected-image');
+        selectedImage = null;
+    }
+    if (selectedSticker) {
+        selectedSticker.classList.remove('selected-object');
+        selectedSticker = null;
+    }
+    selectedSticker = stickerElement;
+    selectedSticker.classList.add('selected-object');
+    stickerBorderColorInput.value = selectedSticker.dataset.borderColor || stickerBorderColorInput.value;
+    const borderWidth = selectedSticker.dataset.borderWidth || '2';
+    stickerBorderWidthInput.value = borderWidth;
+    stickerBorderWidthValue.textContent = `${borderWidth}px`;
+    if (selectedSticker.classList.contains('text-sticker')) {
+        textSizeInput.value = parseInt(selectedSticker.style.fontSize, 10) || textSizeInput.value;
+        textSizeValue.textContent = `${textSizeInput.value}px`;
+        textColorInput.value = selectedSticker.dataset.textColor || textColorInput.value;
+    }
 }
 
 stickerBorderColorInput.addEventListener('input', () => {
     if (selectedImage) {
         selectedImage.dataset.borderColor = stickerBorderColorInput.value;
         selectedImage.querySelector('img').style.borderColor = stickerBorderColorInput.value;
+    } else if (selectedSticker) {
+        selectedSticker.dataset.borderColor = stickerBorderColorInput.value;
+        selectedSticker.style.borderColor = stickerBorderColorInput.value;
+    }
+});
+
+stickerBorderWidthInput.addEventListener('input', () => {
+    const borderWidth = stickerBorderWidthInput.value;
+    stickerBorderWidthValue.textContent = `${borderWidth}px`;
+    if (selectedImage) {
+        selectedImage.dataset.borderWidth = borderWidth;
+        selectedImage.querySelector('img').style.borderWidth = `${borderWidth}px`;
+    } else if (selectedSticker) {
+        selectedSticker.dataset.borderWidth = borderWidth;
+        selectedSticker.style.borderWidth = `${borderWidth}px`;
+    }
+});
+
+textSizeInput.addEventListener('input', () => {
+    textSizeValue.textContent = `${textSizeInput.value}px`;
+    if (selectedSticker && selectedSticker.classList.contains('text-sticker')) {
+        selectedSticker.style.fontSize = `${textSizeInput.value}px`;
+    }
+});
+
+textColorInput.addEventListener('input', () => {
+    if (selectedSticker && selectedSticker.classList.contains('text-sticker')) {
+        selectedSticker.dataset.textColor = textColorInput.value;
+        selectedSticker.style.color = textColorInput.value;
     }
 });
 
@@ -666,6 +735,7 @@ function makeStickerDraggable(stickerElement) {
     // Mouse events for dragging
     stickerElement.addEventListener('mousedown', (e) => {
         if (e.target.classList.contains('dropped-sticker')) {
+            selectPlacedSticker(stickerElement);
             isDraggingSticker = true;
             // Calculate offset from mouse to top-left of sticker
             const rect = stickerElement.getBoundingClientRect();
@@ -702,6 +772,7 @@ function makeStickerDraggable(stickerElement) {
     stickerElement.addEventListener('touchstart', (e) => {
         if (e.target.classList.contains('dropped-sticker')) {
             e.preventDefault(); // Prevent scrolling
+            selectPlacedSticker(stickerElement);
             isDraggingSticker = true;
             const touch = e.touches[0];
             const rect = stickerElement.getBoundingClientRect();
@@ -743,7 +814,10 @@ function makeStickerDraggable(stickerElement) {
     // Right-click to apply the selected border color to this sticker
     stickerElement.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        stickerElement.style.borderColor = stickerBorderColorInput.value;
+        const borderColor = stickerBorderColorInput.value;
+        selectPlacedSticker(stickerElement);
+        stickerElement.dataset.borderColor = borderColor;
+        stickerElement.style.borderColor = borderColor;
     });
 
     // Double-click to delete a sticker
@@ -779,6 +853,41 @@ function deleteSticker(stickerElement) {
     // showInfoMessage('Icon deleted!');
 }
 
+function addTextSticker() {
+    const text = textContentInput.value.trim();
+    if (!text) {
+        showInfoMessage('Enter text before adding it to the map.');
+        textContentInput.focus();
+        return;
+    }
+
+    const textSticker = document.createElement('div');
+    textSticker.classList.add('dropped-sticker', 'text-sticker');
+    textSticker.textContent = text;
+    textSticker.dataset.borderColor = stickerBorderColorInput.value;
+    textSticker.dataset.borderWidth = stickerBorderWidthInput.value;
+    textSticker.dataset.textColor = textColorInput.value;
+    textSticker.style.borderColor = stickerBorderColorInput.value;
+    textSticker.style.borderWidth = `${stickerBorderWidthInput.value}px`;
+    textSticker.style.fontSize = `${textSizeInput.value}px`;
+    textSticker.style.color = textColorInput.value;
+    textSticker.style.left = `${lastKnownMouseX}px`;
+    textSticker.style.top = `${lastKnownMouseY}px`;
+
+    canvasContainer.appendChild(textSticker);
+    droppedStickers.push(textSticker);
+    makeStickerDraggable(textSticker);
+    selectPlacedSticker(textSticker);
+    textContentInput.value = '';
+}
+
+addTextBtn.addEventListener('click', addTextSticker);
+textContentInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+        addTextSticker();
+    }
+});
+
 function addImageLayer(file, clientX, clientY) {
     if (!file.type.startsWith('image/')) {
         showInfoMessage('Please choose an image file.');
@@ -790,12 +899,14 @@ function addImageLayer(file, clientX, clientY) {
     imageLayer.classList.add('dropped-sticker', 'placed-image');
     imageLayer.dataset.objectUrl = objectUrl;
     imageLayer.dataset.borderColor = stickerBorderColorInput.value;
+    imageLayer.dataset.borderWidth = stickerBorderWidthInput.value;
     imageLayer.style.borderColor = stickerBorderColorInput.value;
 
     const image = document.createElement('img');
     image.alt = file.name;
     image.draggable = false;
     image.style.borderColor = stickerBorderColorInput.value;
+    image.style.borderWidth = `${stickerBorderWidthInput.value}px`;
     imageLayer.appendChild(image);
 
     const resizeHandle = document.createElement('button');
@@ -958,7 +1069,10 @@ canvasContainer.addEventListener('drop', (e) => {
         newSticker.style.backgroundImage = draggedStickerOriginal.style.backgroundImage;
         newSticker.dataset.stickerType = 'image';
         newSticker.dataset.imageUrl = draggedStickerOriginal.dataset.imageUrl;
+        newSticker.dataset.borderColor = stickerBorderColorInput.value;
+        newSticker.dataset.borderWidth = stickerBorderWidthInput.value;
         newSticker.style.borderColor = stickerBorderColorInput.value;
+        newSticker.style.borderWidth = `${stickerBorderWidthInput.value}px`;
 
         // Position the sticker at the drop location relative to the container
         const containerRect = canvasContainer.getBoundingClientRect();
@@ -1010,6 +1124,10 @@ canvasContainer.addEventListener('touchmove', (e) => {
 
 // Centralized keydown listener for sticker placement and tool selection
 document.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLElement && e.target.matches('input, textarea, select, [contenteditable="true"]')) {
+        return;
+    }
+
     // Prevent default browser behavior for common shortcuts (e.g., F5 for refresh)
     if (e.key === 'F' || e.key === 'R' || e.key === 'D' || e.key === 'H' || e.key === 'C' ||
         e.key === 'B' || e.key === 'A' || e.key === 'E') {
@@ -1042,7 +1160,10 @@ document.addEventListener('keydown', (e) => {
         newSticker.style.backgroundImage = `url('${stickerToPlace.url}')`;
         newSticker.dataset.stickerType = stickerToPlace.type;
         newSticker.dataset.imageUrl = stickerToPlace.url;
+        newSticker.dataset.borderColor = stickerBorderColorInput.value;
+        newSticker.dataset.borderWidth = stickerBorderWidthInput.value;
         newSticker.style.borderColor = stickerBorderColorInput.value;
+        newSticker.style.borderWidth = `${stickerBorderWidthInput.value}px`;
 
         // Position the sticker at the last known mouse coordinates, centered
         newSticker.style.left = `${lastKnownMouseX - droppedSize / 2}px`;
@@ -1051,6 +1172,7 @@ document.addEventListener('keydown', (e) => {
         canvasContainer.appendChild(newSticker);
         droppedStickers.push(newSticker);
         makeStickerDraggable(newSticker);
+        selectPlacedSticker(newSticker);
     }
 
     // Tool selection shortcuts

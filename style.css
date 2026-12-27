@@ -83,6 +83,26 @@ body {
     cursor: grabbing;
 }
 
+.dropped-sticker.selected-object {
+    outline: 1px dashed rgba(255, 255, 255, 0.8);
+}
+
+.text-sticker {
+    width: auto;
+    height: auto;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 2px 6px;
+    border-style: solid;
+    border-radius: 4px;
+    background-color: rgba(0, 0, 0, 0.35);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: none;
+}
+
 .image-file-input {
     position: absolute;
     width: 1px;
