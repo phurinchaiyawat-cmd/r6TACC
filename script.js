@@ -55,6 +55,7 @@ let currentPenThickness = parseInt(penThicknessInput.value);
 
 let droppedStickers = []; // Array to store dropped sticker elements for reset
 let selectedImage = null;
+let selectedSticker = null;
 
 // Variable to store the function to execute after confirmation
 let pendingResetAction = null;
@@ -297,6 +298,41 @@ drawingCanvas.addEventListener('touchmove', (e) => {
 drawingCanvas.addEventListener('touchend', stopDrawing);
 drawingCanvas.addEventListener('touchcancel', cancelDrawing); // Use cancelDrawing for touchcancel
 
+canvasContainer.addEventListener('dblclick', (event) => {
+    if (event.target !== drawingCanvas) return;
+
+    const rect = canvasContainer.getBoundingClientRect();
+    const text = document.createElement('div');
+    text.className = 'map-text';
+    text.contentEditable = 'true';
+    text.spellcheck = false;
+    text.setAttribute('role', 'textbox');
+    text.setAttribute('aria-label', 'Map text');
+    text.style.left = `${event.clientX - rect.left}px`;
+    text.style.top = `${event.clientY - rect.top}px`;
+    text.style.color = currentPenColor;
+    canvasContainer.appendChild(text);
+    droppedStickers.push(text);
+    text.focus();
+
+    text.addEventListener('keydown', (keyEvent) => {
+        if (keyEvent.key === 'Enter' && !keyEvent.shiftKey) {
+            keyEvent.preventDefault();
+            text.blur();
+        } else if (keyEvent.key === 'Escape' && !text.textContent.trim()) {
+            text.remove();
+            droppedStickers = droppedStickers.filter((element) => element !== text);
+        }
+    });
+
+    text.addEventListener('blur', () => {
+        if (!text.textContent.trim()) {
+            text.remove();
+            droppedStickers = droppedStickers.filter((element) => element !== text);
+        }
+    });
+});
+
 // --- Tool Controls ---
 
 function setActiveTool(toolBtn, isPen, isEraser, isArrow) {
@@ -405,6 +441,9 @@ function removePlacedElement(element) {
     if (element === selectedImage) {
         selectedImage = null;
     }
+    if (element === selectedSticker) {
+        selectedSticker = null;
+    }
     if (element.dataset.objectUrl) {
         URL.revokeObjectURL(element.dataset.objectUrl);
     }
@@ -418,6 +457,14 @@ function selectPlacedImage(imageElement) {
     selectedImage = imageElement;
     selectedImage.classList.add('selected-image');
     stickerBorderColorInput.value = selectedImage.dataset.borderColor || stickerBorderColorInput.value;
+}
+
+function selectPlacedSticker(stickerElement) {
+    if (selectedSticker) {
+        selectedSticker.classList.remove('selected-sticker');
+    }
+    selectedSticker = stickerElement;
+    selectedSticker.classList.add('selected-sticker');
 }
 
 stickerBorderColorInput.addEventListener('input', () => {
@@ -660,85 +707,102 @@ populateStickerTray(); // Initial population of stickers
 
 // Allow stickers to be repositioned and deleted after being dropped
 function makeStickerDraggable(stickerElement) {
-    let isDraggingSticker = false;
-    let offsetX, offsetY;
+    const resizeHandle = document.createElement('button');
+    resizeHandle.type = 'button';
+    resizeHandle.className = 'sticker-handle sticker-resize-handle';
+    resizeHandle.setAttribute('aria-label', 'Resize icon');
+    resizeHandle.title = 'Drag to resize';
+    stickerElement.appendChild(resizeHandle);
 
-    // Mouse events for dragging
-    stickerElement.addEventListener('mousedown', (e) => {
-        if (e.target.classList.contains('dropped-sticker')) {
-            isDraggingSticker = true;
-            // Calculate offset from mouse to top-left of sticker
+    const rotateHandle = document.createElement('button');
+    rotateHandle.type = 'button';
+    rotateHandle.className = 'sticker-handle sticker-rotate-handle';
+    rotateHandle.setAttribute('aria-label', 'Rotate icon');
+    rotateHandle.title = 'Drag to rotate';
+    stickerElement.appendChild(rotateHandle);
+
+    let activePointerId = null;
+    let interaction = null;
+    let startX = 0;
+    let startY = 0;
+    let startLeft = 0;
+    let startTop = 0;
+    let startWidth = 0;
+    let startHeight = 0;
+    let startRotation = 0;
+    let pointerStartAngle = 0;
+
+    stickerElement.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
+        selectPlacedSticker(stickerElement);
+        activePointerId = event.pointerId;
+        stickerElement.setPointerCapture(activePointerId);
+        startX = event.clientX;
+        startY = event.clientY;
+        startLeft = stickerElement.offsetLeft;
+        startTop = stickerElement.offsetTop;
+        startWidth = stickerElement.offsetWidth;
+        startHeight = stickerElement.offsetHeight;
+        startRotation = Number(stickerElement.dataset.rotation || 0);
+
+        if (event.target === resizeHandle) {
+            interaction = 'resize';
+        } else if (event.target === rotateHandle) {
+            interaction = 'rotate';
             const rect = stickerElement.getBoundingClientRect();
-            offsetX = e.clientX - rect.left;
-            offsetY = e.clientY - rect.top;
-            stickerElement.style.cursor = 'grabbing';
+            pointerStartAngle = Math.atan2(
+                event.clientY - (rect.top + rect.height / 2),
+                event.clientX - (rect.left + rect.width / 2)
+            );
+        } else {
+            interaction = 'move';
         }
     });
 
-    canvasContainer.addEventListener('mousemove', (e) => {
-        if (isDraggingSticker) {
-            // Get container's position to calculate relative position
-            const containerRect = canvasContainer.getBoundingClientRect();
-            const newX = e.clientX - containerRect.left - offsetX;
-            const newY = e.clientY - containerRect.top - offsetY;
+    stickerElement.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== activePointerId) return;
 
-            // Constrain sticker within canvas container bounds
+        const containerRect = canvasContainer.getBoundingClientRect();
+        if (interaction === 'move') {
             const maxX = containerRect.width - stickerElement.offsetWidth;
             const maxY = containerRect.height - stickerElement.offsetHeight;
-
-            stickerElement.style.left = `${Math.max(0, Math.min(newX, maxX))}px`;
-            stickerElement.style.top = `${Math.max(0, Math.min(newY, maxY))}px`;
-        }
-    });
-
-    canvasContainer.addEventListener('mouseup', () => {
-        if (isDraggingSticker) {
-            isDraggingSticker = false;
-            stickerElement.style.cursor = 'grab';
-        }
-    });
-
-    // Touch events for dropped stickers
-    stickerElement.addEventListener('touchstart', (e) => {
-        if (e.target.classList.contains('dropped-sticker')) {
-            e.preventDefault(); // Prevent scrolling
-            isDraggingSticker = true;
-            const touch = e.touches[0];
+            stickerElement.style.left = `${Math.max(0, Math.min(startLeft + event.clientX - startX, maxX))}px`;
+            stickerElement.style.top = `${Math.max(0, Math.min(startTop + event.clientY - startY, maxY))}px`;
+        } else if (interaction === 'resize') {
+            const angle = startRotation * Math.PI / 180;
+            const deltaX = event.clientX - startX;
+            const deltaY = event.clientY - startY;
+            const localX = deltaX * Math.cos(angle) + deltaY * Math.sin(angle);
+            const localY = -deltaX * Math.sin(angle) + deltaY * Math.cos(angle);
+            const scale = Math.max(20 / startWidth, 20 / startHeight,
+                (startWidth + localX) / startWidth, (startHeight + localY) / startHeight);
+            stickerElement.style.width = `${startWidth * scale}px`;
+            stickerElement.style.height = `${startHeight * scale}px`;
+        } else if (interaction === 'rotate') {
             const rect = stickerElement.getBoundingClientRect();
-            offsetX = touch.clientX - rect.left;
-            offsetY = touch.clientY - rect.top;
-            stickerElement.style.cursor = 'grabbing';
-        }
-    }, { passive: false });
-
-    canvasContainer.addEventListener('touchmove', (e) => {
-        if (isDraggingSticker) {
-            e.preventDefault(); // Prevent scrolling
-            const touch = e.touches[0];
-            const containerRect = canvasContainer.getBoundingClientRect();
-            const newX = touch.clientX - containerRect.left - offsetX;
-            const newY = touch.clientY - containerRect.top - offsetY;
-
-            const maxX = containerRect.width - stickerElement.offsetWidth;
-            const maxY = containerRect.height - stickerElement.offsetHeight;
-
-            stickerElement.style.left = `${Math.max(0, Math.min(newX, maxX))}px`;
-            stickerElement.style.top = `${Math.max(0, Math.min(newY, maxY))}px`;
-        }
-    }, { passive: false });
-
-    canvasContainer.addEventListener('touchend', () => {
-        if (isDraggingSticker) {
-            isDraggingSticker = false;
-            stickerElement.style.cursor = 'grab';
+            const pointerAngle = Math.atan2(
+                event.clientY - (rect.top + rect.height / 2),
+                event.clientX - (rect.left + rect.width / 2)
+            );
+            let angleDelta = pointerAngle - pointerStartAngle;
+            if (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+            if (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+            const rotation = startRotation + angleDelta * 180 / Math.PI;
+            stickerElement.dataset.rotation = rotation;
+            stickerElement.style.transform = `rotate(${rotation}deg)`;
         }
     });
-    stickerElement.addEventListener('touchcancel', () => {
-        if (isDraggingSticker) {
-            isDraggingSticker = false;
-            stickerElement.style.cursor = 'grab';
-        }
-    });
+
+    function finishStickerInteraction(event) {
+        if (event.pointerId !== activePointerId) return;
+        activePointerId = null;
+        interaction = null;
+    }
+
+    stickerElement.addEventListener('pointerup', finishStickerInteraction);
+    stickerElement.addEventListener('pointercancel', finishStickerInteraction);
+
+    stickerElement.addEventListener('click', () => selectPlacedSticker(stickerElement));
 
     // Right-click to apply the selected border color to this sticker
     stickerElement.addEventListener('contextmenu', (e) => {
@@ -989,6 +1053,10 @@ canvasContainer.addEventListener('click', (event) => {
             selectedImage.classList.remove('selected-image');
             selectedImage = null;
         }
+        if (selectedSticker) {
+            selectedSticker.classList.remove('selected-sticker');
+            selectedSticker = null;
+        }
     }
 });
 
@@ -1010,6 +1078,10 @@ canvasContainer.addEventListener('touchmove', (e) => {
 
 // Centralized keydown listener for sticker placement and tool selection
 document.addEventListener('keydown', (e) => {
+    if (e.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+        return;
+    }
+
     // Prevent default browser behavior for common shortcuts (e.g., F5 for refresh)
     if (e.key === 'F' || e.key === 'R' || e.key === 'D' || e.key === 'H' || e.key === 'C' ||
         e.key === 'B' || e.key === 'A' || e.key === 'E') {
