@@ -957,8 +957,8 @@ const maps = {
         ],
         defaultFloorIndex: 0
     },
-    'consulate': {
-        name: 'Consulate',
+    'Villa': {
+        name: 'Villa',
         floors: [
             { name: '2F', url: './img/map/cons_2f.webp' },
             { name: '1F', url: './img/map/cons_1f.webp' },
