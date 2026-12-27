@@ -774,10 +774,8 @@ function makeStickerDraggable(stickerElement) {
             const deltaY = event.clientY - startY;
             const localX = deltaX * Math.cos(angle) + deltaY * Math.sin(angle);
             const localY = -deltaX * Math.sin(angle) + deltaY * Math.cos(angle);
-            const scale = Math.max(20 / startWidth, 20 / startHeight,
-                (startWidth + localX) / startWidth, (startHeight + localY) / startHeight);
-            stickerElement.style.width = `${startWidth * scale}px`;
-            stickerElement.style.height = `${startHeight * scale}px`;
+            stickerElement.style.width = `${Math.max(20, startWidth + localX)}px`;
+            stickerElement.style.height = `${Math.max(20, startHeight + localY)}px`;
         } else if (interaction === 'rotate') {
             const rect = stickerElement.getBoundingClientRect();
             const pointerAngle = Math.atan2(
