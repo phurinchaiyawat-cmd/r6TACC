@@ -836,9 +836,10 @@ function makeStickerDraggable(stickerElement) {
 
     stickerElement.addEventListener('click', () => selectPlacedSticker(stickerElement));
 
-    // Right-click to apply the selected border color to this sticker
+    // Right-click to select this sticker, reveal its handles, and apply the border color
     stickerElement.addEventListener('contextmenu', (e) => {
         e.preventDefault();
+        selectPlacedSticker(stickerElement);
         stickerElement.style.borderColor = stickerBorderColorInput.value;
     });
 
