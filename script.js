@@ -903,6 +903,12 @@ function addImageLayer(file, clientX, clientY) {
         showInfoMessage('Unable to load this image.');
     }, { once: true });
 
+    imageLayer.addEventListener('dblclick', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        deleteSticker(imageLayer);
+    });
+
     canvasContainer.appendChild(imageLayer);
     droppedStickers.push(imageLayer);
     selectPlacedImage(imageLayer);
@@ -930,7 +936,6 @@ function addImageLayer(file, clientX, clientY) {
 
     imageLayer.addEventListener('pointerdown', (event) => {
         if (event.button !== 0) return;
-        event.preventDefault();
         event.stopPropagation();
         selectPlacedImage(imageLayer);
         activePointerId = event.pointerId;

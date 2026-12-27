@@ -9,7 +9,7 @@ This is a personal tactical board application designed to assist Rainbow Six Sie
 ## Features
 
 * **Interactive Canvas:** Select a library map template and navigate between floors, then add custom images as separate layers without replacing the map.
-    * **Image Editing:** Drag images freely, resize from the corner handle, rotate from the top handle, and change the selected image's border color. Remove an image with its close button.
+    * **Image Editing:** Drag images freely, resize from the corner handle, rotate from the top handle, and change the selected image's border color. Remove an image with its close button or double-click it.
 * **Drawing Tools:** Utilize a pen, eraser, and arrow tool with adjustable color and thickness for precise tactical markings.
 * **Map Text:** Double-click the map to type text directly; press Enter to finish or Shift+Enter to add a new line.
 * **Operator & Gadget Icons:** Drag and drop interactive icons for Attackers, Defenders, and their gadgets onto the map; select a placed icon to resize or rotate it using its handles.
