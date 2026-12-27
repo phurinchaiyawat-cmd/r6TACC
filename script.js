@@ -466,6 +466,7 @@ arrowToolBtn.addEventListener('click', () => { // Arrow tool click handler
 
 textToolBtn.addEventListener('click', () => {
     setActiveTool(textToolBtn, false, false, false, true);
+    addMapText(lastKnownMouseX, lastKnownMouseY);
 });
 
 // Initialize tool button states
