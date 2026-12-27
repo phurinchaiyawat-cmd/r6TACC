@@ -77,6 +77,7 @@ body {
     box-sizing: border-box; /* Include padding/border in element's total width/height */
     z-index: 10; /* Ensure stickers are above drawing canvas */
     background-color: rgba(0, 0, 0, 0.5); /* Darker overlay */
+    touch-action: none;
 }
 
 .dropped-sticker:active {
@@ -101,6 +102,78 @@ body {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     user-select: none;
+}
+
+.dropped-sticker.selected-sticker {
+    z-index: 25;
+    outline: 1px dashed rgba(255, 255, 255, 0.8);
+}
+
+.sticker-handle {
+    position: absolute;
+    z-index: 1;
+    display: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 2px solid white;
+    border-radius: 50%;
+    background: #4f46e5;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
+    touch-action: none;
+}
+
+.selected-sticker .sticker-handle {
+    display: block;
+}
+
+.sticker-resize-handle {
+    right: -11px;
+    bottom: -11px;
+    cursor: nwse-resize;
+}
+
+.sticker-rotate-handle {
+    top: -33px;
+    left: calc(50% - 11px);
+    cursor: grab;
+}
+
+.sticker-size-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 10px;
+    border: 1px solid #4a5568;
+    border-radius: 8px;
+    background: #1f2937;
+}
+
+.sticker-size-controls[hidden] {
+    display: none;
+}
+
+.sticker-size-controls label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #cbd5e0;
+    font-size: 12px;
+}
+
+.sticker-size-controls input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #4a5568;
+    border-radius: 4px;
+    background: #374151;
+    color: #e2e8f0;
+}
+
+.sticker-size-controls p {
+    grid-column: 1 / -1;
+    margin: 0;
 }
 
 .image-file-input {
@@ -143,6 +216,27 @@ body {
 .placed-image.selected-image {
     z-index: 30;
     outline: 1px dashed rgba(255, 255, 255, 0.8);
+}
+
+.map-text {
+    position: absolute;
+    z-index: 40;
+    min-width: 24px;
+    min-height: 1.2em;
+    padding: 2px 4px;
+    color: #00e6ff;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: text;
+    outline: none;
+}
+
+.map-text:focus {
+    outline: 1px dashed rgba(255, 255, 255, 0.8);
+    background: rgba(0, 0, 0, 0.25);
 }
 
 .image-handle,

@@ -25,7 +25,7 @@
                 <h3 class="text-lg font-semibold mb-3 text-gray-200">Add Image</h3>
                 <input type="file" id="imageUpload" accept="image/*" multiple aria-label="Choose image files" class="image-file-input">
                 <button id="uploadImageBtn" type="button" class="w-full bg-violet-700 text-white py-2 px-4 rounded-md shadow-md hover:bg-violet-600 transition duration-300 ease-in-out">Upload Image</button>
-                <p class="text-xs text-gray-400 mt-2">Add image layers, then drag to move. Select an image to resize, rotate, or change its border.</p>
+                <p class="text-xs text-gray-400 mt-2">Add image layers, then drag to move. Select an image to resize, rotate, or change its border. Double-click an uploaded image to remove it.</p>
                 <div class="mt-3">
                     <label for="stickerBorderColor" class="block text-sm font-medium text-gray-300 mb-1">Selected icon/image border color:</label>
                     <input type="color" id="stickerBorderColor" value="#00ff00" class="w-full h-10 rounded-md border border-gray-600 shadow-sm">
@@ -60,6 +60,7 @@
             <!-- Drawing Tools -->
             <div class="drawing-tools p-4 bg-gray-800 rounded-lg shadow-sm">
                 <h3 class="text-lg font-semibold mb-3 text-gray-200">Drawing Tools</h3>
+                <p class="text-xs text-gray-400 mb-3">Double-click the map to type text. Press Enter to finish or Shift+Enter for a new line.</p>
                 <div class="flex flex-col gap-4">
                     <div>
                         <label for="penColor" class="block text-sm font-medium text-gray-300 mb-1">Color:</label>
@@ -87,7 +88,7 @@
             <!-- Reset Buttons -->
             <div class="flex flex-col gap-2 p-4 bg-gray-800 rounded-lg shadow-sm">
                 <button id="resetDrawingBtn" class="bg-indigo-600 text-white py-2 px-4 rounded-md shadow-md hover:bg-indigo-700 transition duration-300 ease-in-out">Reset Drawing</button>
-                <button id="resetIconsBtn" class="bg-pink-600 text-white py-2 px-4 rounded-md shadow-md hover:bg-pink-700 transition duration-300 ease-in-out">Reset Icons &amp; Images</button>
+                <button id="resetIconsBtn" class="bg-pink-600 text-white py-2 px-4 rounded-md shadow-md hover:bg-pink-700 transition duration-300 ease-in-out">Reset Icons, Images &amp; Text</button>
                 <button id="resetAllBtn" class="bg-red-600 text-white py-2 px-4 rounded-md shadow-md hover:bg-red-700 transition duration-300 ease-in-out">Reset All</button>
             </div>
 
@@ -106,7 +107,18 @@
             <!-- Stickers -->
             <div class="stickers-panel p-4 bg-gray-800 rounded-lg shadow-sm w-full mb-4">
                 <h3 class="text-lg font-semibold mb-3 text-gray-200">Icons</h3>
-                <p class="text-xs text-gray-400 mb-3">Drag from here. Double-click or double-tap a placed icon to delete it.</p>
+                <p class="text-xs text-gray-400 mb-3">Drag icons onto the map, then click one to change its width and height, move, or rotate it. Double-click or double-tap to delete.</p>
+                <div id="stickerSizeControls" class="sticker-size-controls" hidden>
+                    <label>
+                        <span>Width (px)</span>
+                        <input id="stickerWidthInput" type="number" min="20" step="1" aria-label="Icon width in pixels">
+                    </label>
+                    <label>
+                        <span>Height (px)</span>
+                        <input id="stickerHeightInput" type="number" min="20" step="1" aria-label="Icon height in pixels">
+                    </label>
+                    <p class="text-xs text-gray-400">Enter a size or drag the icon's bottom corner handle.</p>
+                </div>
                 <!-- Sticker Tray: Organized into a 2x2 grid -->
                 <div id="stickerTray" class="grid grid-cols-2 gap-4">
                     <!-- Attacker Column -->
