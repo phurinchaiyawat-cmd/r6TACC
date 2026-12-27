@@ -127,12 +127,6 @@ body {
     display: block;
 }
 
-.sticker-resize-handle {
-    right: -11px;
-    bottom: -11px;
-    cursor: nwse-resize;
-}
-
 .sticker-rotate-handle {
     top: -33px;
     left: calc(50% - 11px);
