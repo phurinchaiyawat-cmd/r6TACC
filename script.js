@@ -960,9 +960,9 @@ const maps = {
     'Villa': {
         name: 'Villa',
         floors: [
-            { name: '2F', url: './img/map/cons_2f.webp' },
-            { name: '1F', url: './img/map/cons_1f.webp' },
-            { name: 'B1', url: './img/map/cons_b1.webp' },
+            { name: '2F', url: './img/map/villa_2f.webp' },
+            { name: '1F', url: './img/map/villa_1f.webp' },
+            { name: 'B1', url: './img/map/villa_basement.webp' },
         ],
         defaultFloorIndex: 0
     },
