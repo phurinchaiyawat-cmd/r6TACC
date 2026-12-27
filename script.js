@@ -29,6 +29,20 @@ const confirmationMessage = document.getElementById('confirmationMessage');
 const confirmYesBtn = document.getElementById('confirmYes');
 const confirmNoBtn = document.getElementById('confirmNo');
 
+// --- Sticker border color ---
+// Uses <input id="stickerBorderColor"> if the page has one, otherwise adds it next to the pen color.
+let stickerBorderColorInput = document.getElementById('stickerBorderColor');
+if (!stickerBorderColorInput) {
+    const label = document.createElement('label');
+    label.textContent = 'Icon border ';
+    stickerBorderColorInput = document.createElement('input');
+    stickerBorderColorInput.type = 'color';
+    stickerBorderColorInput.id = 'stickerBorderColor';
+    stickerBorderColorInput.value = '#00ff00';
+    label.appendChild(stickerBorderColorInput);
+    penColorInput.insertAdjacentElement('afterend', label);
+}
+
 // floor controls
 const floorControls = document.getElementById('floorControls');
 const prevFloorBtn = document.getElementById('prevFloorBtn');
@@ -713,6 +727,12 @@ function makeStickerDraggable(stickerElement) {
         }
     });
 
+    // Right-click to apply the selected border color to this sticker
+    stickerElement.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        stickerElement.style.borderColor = stickerBorderColorInput.value;
+    });
+
     // Double-click to delete a sticker
     stickerElement.addEventListener('dblclick', (e) => {
         e.stopPropagation();
@@ -771,6 +791,7 @@ canvasContainer.addEventListener('drop', (e) => {
         newSticker.style.backgroundImage = draggedStickerOriginal.style.backgroundImage;
         newSticker.dataset.stickerType = 'image';
         newSticker.dataset.imageUrl = draggedStickerOriginal.dataset.imageUrl;
+        newSticker.style.borderColor = stickerBorderColorInput.value;
 
         // Position the sticker at the drop location relative to the container
         const containerRect = canvasContainer.getBoundingClientRect();
@@ -854,6 +875,7 @@ document.addEventListener('keydown', (e) => {
         newSticker.style.backgroundImage = `url('${stickerToPlace.url}')`;
         newSticker.dataset.stickerType = stickerToPlace.type;
         newSticker.dataset.imageUrl = stickerToPlace.url;
+        newSticker.style.borderColor = stickerBorderColorInput.value;
 
         // Position the sticker at the last known mouse coordinates, centered
         newSticker.style.left = `${lastKnownMouseX - droppedSize / 2}px`;
