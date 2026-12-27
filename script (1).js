@@ -66,6 +66,12 @@ let currentPenThickness = parseInt(penThicknessInput.value);
 
 let droppedStickers = []; // Array to store dropped sticker elements for reset
 
+stickerBorderColorInput.addEventListener('input', () => {
+    droppedStickers.forEach(sticker => {
+        sticker.style.borderColor = stickerBorderColorInput.value;
+    });
+});
+
 // Variable to store the function to execute after confirmation
 let pendingResetAction = null;
 
@@ -725,12 +731,6 @@ function makeStickerDraggable(stickerElement) {
             isDraggingSticker = false;
             stickerElement.style.cursor = 'grab';
         }
-    });
-
-    // Right-click to apply the selected border color to this sticker
-    stickerElement.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        stickerElement.style.borderColor = stickerBorderColorInput.value;
     });
 
     // Double-click to delete a sticker
