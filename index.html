@@ -107,18 +107,7 @@
             <!-- Stickers -->
             <div class="stickers-panel p-4 bg-gray-800 rounded-lg shadow-sm w-full mb-4">
                 <h3 class="text-lg font-semibold mb-3 text-gray-200">Icons</h3>
-                <p class="text-xs text-gray-400 mb-3">Drag icons onto the map. Right-drag an icon to resize it, or right-click to open size controls. Left-drag to move. Double-click or double-tap to delete.</p>
-                <div id="stickerSizeControls" class="sticker-size-controls" hidden>
-                    <label>
-                        <span>Width (px)</span>
-                        <input id="stickerWidthInput" type="number" min="20" step="1" aria-label="Icon width in pixels">
-                    </label>
-                    <label>
-                        <span>Height (px)</span>
-                        <input id="stickerHeightInput" type="number" min="20" step="1" aria-label="Icon height in pixels">
-                    </label>
-                    <p class="text-xs text-gray-400">Enter a size, or right-drag the icon to resize; drag the top handle to rotate.</p>
-                </div>
+                <p class="text-xs text-gray-400 mb-3">Drag icons onto the map. Right-click an icon to select it and customize its border. Left-drag to move; drag the top handle to rotate. Double-click or double-tap to delete.</p>
                 <!-- Sticker Tray: Organized into a 2x2 grid -->
                 <div id="stickerTray" class="grid grid-cols-2 gap-4">
                     <!-- Attacker Column -->
@@ -188,6 +177,6 @@
     </div>
 
     <!-- External JavaScript -->
-    <script src="script.js?v=right-drag-resize"></script>
+    <script src="script.js?v=remove-icon-resizing"></script>
 </body>
 </html>

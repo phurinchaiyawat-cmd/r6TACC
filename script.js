@@ -24,9 +24,6 @@ const imageUploadInput = document.getElementById('imageUpload');
 const uploadImageBtn = document.getElementById('uploadImageBtn');
 const templateSelect = document.getElementById('templateSelect');
 const infoMessageBox = document.getElementById('infoMessageBox');
-const stickerSizeControls = document.getElementById('stickerSizeControls');
-const stickerWidthInput = document.getElementById('stickerWidthInput');
-const stickerHeightInput = document.getElementById('stickerHeightInput');
 
 const confirmationModal = document.getElementById('confirmationModal');
 const confirmationMessage = document.getElementById('confirmationMessage');
@@ -453,7 +450,6 @@ function removePlacedElement(element) {
     }
     if (element === selectedSticker) {
         selectedSticker = null;
-        stickerSizeControls.hidden = true;
     }
     if (element.dataset.objectUrl) {
         URL.revokeObjectURL(element.dataset.objectUrl);
@@ -466,7 +462,6 @@ function selectPlacedImage(imageElement) {
         selectedSticker.classList.remove('selected-sticker');
         selectedSticker = null;
     }
-    stickerSizeControls.hidden = true;
     if (selectedImage) {
         selectedImage.classList.remove('selected-image');
     }
@@ -488,9 +483,6 @@ function selectPlacedSticker(stickerElement) {
     }
     selectedSticker = stickerElement;
     selectedSticker.classList.add('selected-sticker');
-    stickerWidthInput.value = Math.round(selectedSticker.offsetWidth);
-    stickerHeightInput.value = Math.round(selectedSticker.offsetHeight);
-    stickerSizeControls.hidden = false;
     stickerBorderColorInput.value = selectedSticker.dataset.borderColor || stickerBorderColorInput.value;
     const borderWidth = selectedSticker.dataset.borderWidth || '2';
     stickerBorderWidthInput.value = borderWidth;
@@ -501,20 +493,6 @@ function selectPlacedSticker(stickerElement) {
         textColorInput.value = selectedSticker.dataset.textColor || textColorInput.value;
     }
 }
-
-stickerWidthInput.addEventListener('input', () => {
-    const width = Number(stickerWidthInput.value);
-    if (selectedSticker && Number.isFinite(width) && width >= 20) {
-        selectedSticker.style.width = `${width}px`;
-    }
-});
-
-stickerHeightInput.addEventListener('input', () => {
-    const height = Number(stickerHeightInput.value);
-    if (selectedSticker && Number.isFinite(height) && height >= 20) {
-        selectedSticker.style.height = `${height}px`;
-    }
-});
 
 stickerBorderColorInput.addEventListener('input', () => {
     if (selectedImage) {
@@ -798,29 +776,14 @@ function makeStickerDraggable(stickerElement) {
     let startY = 0;
     let startLeft = 0;
     let startTop = 0;
-    let startWidth = 0;
-    let startHeight = 0;
     let startRotation = 0;
     let pointerStartAngle = 0;
 
     stickerElement.addEventListener('pointerdown', (event) => {
-        if (event.button === 2) {
-            event.preventDefault();
-            selectPlacedSticker(stickerElement);
-            activePointerId = event.pointerId;
-            stickerElement.setPointerCapture(activePointerId);
-            startX = event.clientX;
-            startY = event.clientY;
-            startWidth = stickerElement.offsetWidth;
-            startHeight = stickerElement.offsetHeight;
-            interaction = 'resize';
-            return;
-        }
         if (event.button !== 0) return;
         if (stickerElement !== selectedSticker && selectedSticker) {
             selectedSticker.classList.remove('selected-sticker');
             selectedSticker = null;
-            stickerSizeControls.hidden = true;
         }
         activePointerId = event.pointerId;
         stickerElement.setPointerCapture(activePointerId);
@@ -851,11 +814,6 @@ function makeStickerDraggable(stickerElement) {
             const maxY = containerRect.height - stickerElement.offsetHeight;
             stickerElement.style.left = `${Math.max(0, Math.min(startLeft + event.clientX - startX, maxX))}px`;
             stickerElement.style.top = `${Math.max(0, Math.min(startTop + event.clientY - startY, maxY))}px`;
-        } else if (interaction === 'resize') {
-            stickerElement.style.width = `${Math.max(20, startWidth + event.clientX - startX)}px`;
-            stickerElement.style.height = `${Math.max(20, startHeight + event.clientY - startY)}px`;
-            stickerWidthInput.value = Math.round(stickerElement.offsetWidth);
-            stickerHeightInput.value = Math.round(stickerElement.offsetHeight);
         } else if (interaction === 'rotate') {
             const rect = stickerElement.getBoundingClientRect();
             const pointerAngle = Math.atan2(
@@ -1176,7 +1134,6 @@ canvasContainer.addEventListener('click', (event) => {
         if (selectedSticker) {
             selectedSticker.classList.remove('selected-sticker');
             selectedSticker = null;
-            stickerSizeControls.hidden = true;
         }
     }
 });
