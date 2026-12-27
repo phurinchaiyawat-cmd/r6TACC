@@ -29,19 +29,7 @@ const confirmationMessage = document.getElementById('confirmationMessage');
 const confirmYesBtn = document.getElementById('confirmYes');
 const confirmNoBtn = document.getElementById('confirmNo');
 
-// --- Sticker border color ---
-// Uses <input id="stickerBorderColor"> if the page has one, otherwise adds it next to the pen color.
-let stickerBorderColorInput = document.getElementById('stickerBorderColor');
-if (!stickerBorderColorInput) {
-    const label = document.createElement('label');
-    label.textContent = 'Icon border ';
-    stickerBorderColorInput = document.createElement('input');
-    stickerBorderColorInput.type = 'color';
-    stickerBorderColorInput.id = 'stickerBorderColor';
-    stickerBorderColorInput.value = '#00ff00';
-    label.appendChild(stickerBorderColorInput);
-    penColorInput.insertAdjacentElement('afterend', label);
-}
+const stickerBorderColorInput = document.getElementById('stickerBorderColor');
 
 // floor controls
 const floorControls = document.getElementById('floorControls');
@@ -65,6 +53,7 @@ let currentPenColor = penColorInput.value;
 let currentPenThickness = parseInt(penThicknessInput.value);
 
 let droppedStickers = []; // Array to store dropped sticker elements for reset
+let selectedImage = null;
 
 // Variable to store the function to execute after confirmation
 let pendingResetAction = null;
@@ -390,28 +379,51 @@ resetDrawingBtn.addEventListener('click', () => {
 });
 
 resetIconsBtn.addEventListener('click', () => {
-    showConfirmation('Are you sure you want to remove all icons?', () => {
+    showConfirmation('Are you sure you want to remove all icons and images?', () => {
         droppedStickers.forEach(sticker => {
-            if (sticker.classList.contains('dropped-sticker')) {
-                sticker.remove();
-            }
+            removePlacedElement(sticker);
         });
         droppedStickers = [];
-        showInfoMessage('All icons removed!');
+        showInfoMessage('All icons and images removed!');
     });
 });
 
 resetAllBtn.addEventListener('click', () => {
-    showConfirmation('Are you sure you want to reset everything (drawing and icons)?', () => {
+    showConfirmation('Are you sure you want to reset everything (drawing, icons, and images)?', () => {
         ctx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
         droppedStickers.forEach(sticker => {
-            if (sticker.classList.contains('dropped-sticker')) {
-                sticker.remove();
-            }
+            removePlacedElement(sticker);
         });
         droppedStickers = [];
-        showInfoMessage('All cleared: drawing and icons removed!');
+        selectedImage = null;
+        showInfoMessage('All cleared: drawing, icons, and images removed!');
     });
+});
+
+function removePlacedElement(element) {
+    if (element === selectedImage) {
+        selectedImage = null;
+    }
+    if (element.dataset.objectUrl) {
+        URL.revokeObjectURL(element.dataset.objectUrl);
+    }
+    element.remove();
+}
+
+function selectPlacedImage(imageElement) {
+    if (selectedImage) {
+        selectedImage.classList.remove('selected-image');
+    }
+    selectedImage = imageElement;
+    selectedImage.classList.add('selected-image');
+    stickerBorderColorInput.value = selectedImage.dataset.borderColor || stickerBorderColorInput.value;
+}
+
+stickerBorderColorInput.addEventListener('input', () => {
+    if (selectedImage) {
+        selectedImage.dataset.borderColor = stickerBorderColorInput.value;
+        selectedImage.querySelector('img').style.borderColor = stickerBorderColorInput.value;
+    }
 });
 
 // Confirmation modal button event listeners
@@ -762,8 +774,162 @@ function deleteSticker(stickerElement) {
     if (index > -1) {
         droppedStickers.splice(index, 1); // Remove from array
     }
-    stickerElement.remove(); // Remove from DOM
+    removePlacedElement(stickerElement);
     // showInfoMessage('Icon deleted!');
+}
+
+function addImageLayer(file, clientX, clientY) {
+    if (!file.type.startsWith('image/')) {
+        showInfoMessage('Please choose an image file.');
+        return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const imageLayer = document.createElement('div');
+    imageLayer.classList.add('dropped-sticker', 'placed-image');
+    imageLayer.dataset.objectUrl = objectUrl;
+    imageLayer.dataset.borderColor = stickerBorderColorInput.value;
+    imageLayer.style.borderColor = stickerBorderColorInput.value;
+
+    const image = document.createElement('img');
+    image.alt = file.name;
+    image.draggable = false;
+    image.style.borderColor = stickerBorderColorInput.value;
+    imageLayer.appendChild(image);
+
+    const resizeHandle = document.createElement('button');
+    resizeHandle.type = 'button';
+    resizeHandle.className = 'image-handle image-resize-handle';
+    resizeHandle.setAttribute('aria-label', 'Resize image');
+    resizeHandle.title = 'Drag to resize';
+    imageLayer.appendChild(resizeHandle);
+
+    const rotateHandle = document.createElement('button');
+    rotateHandle.type = 'button';
+    rotateHandle.className = 'image-handle image-rotate-handle';
+    rotateHandle.setAttribute('aria-label', 'Rotate image');
+    rotateHandle.title = 'Drag to rotate';
+    imageLayer.appendChild(rotateHandle);
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'image-delete-button';
+    deleteButton.textContent = '×';
+    deleteButton.setAttribute('aria-label', 'Remove image');
+    deleteButton.title = 'Remove image';
+    imageLayer.appendChild(deleteButton);
+
+    image.addEventListener('load', () => {
+        const maxWidth = Math.min(220, canvasContainer.clientWidth * 0.4);
+        const maxHeight = Math.min(180, canvasContainer.clientHeight * 0.4);
+        const scale = Math.min(maxWidth / image.naturalWidth, maxHeight / image.naturalHeight, 1);
+        const width = Math.max(40, image.naturalWidth * scale);
+        const height = Math.max(40, image.naturalHeight * scale);
+        imageLayer.style.width = `${width}px`;
+        imageLayer.style.height = `${height}px`;
+        const rect = canvasContainer.getBoundingClientRect();
+        const x = clientX === undefined ? rect.width / 2 : clientX - rect.left;
+        const y = clientY === undefined ? rect.height / 2 : clientY - rect.top;
+        imageLayer.style.left = `${x - width / 2}px`;
+        imageLayer.style.top = `${y - height / 2}px`;
+    });
+    image.addEventListener('error', () => {
+        deleteSticker(imageLayer);
+        showInfoMessage('Unable to load this image.');
+    }, { once: true });
+
+    canvasContainer.appendChild(imageLayer);
+    droppedStickers.push(imageLayer);
+    selectPlacedImage(imageLayer);
+    image.src = objectUrl;
+
+    let activePointerId = null;
+    let interaction = null;
+    let startX = 0;
+    let startY = 0;
+    let startLeft = 0;
+    let startTop = 0;
+    let startWidth = 0;
+    let startHeight = 0;
+    let startRotation = 0;
+    let lastPointerAngle = 0;
+
+    function getRotation() {
+        return Number(imageLayer.dataset.rotation || 0);
+    }
+
+    function getCenter() {
+        const rect = imageLayer.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+
+    imageLayer.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        selectPlacedImage(imageLayer);
+        activePointerId = event.pointerId;
+        imageLayer.setPointerCapture(activePointerId);
+        startX = event.clientX;
+        startY = event.clientY;
+        startLeft = imageLayer.offsetLeft;
+        startTop = imageLayer.offsetTop;
+        startWidth = imageLayer.offsetWidth;
+        startHeight = imageLayer.offsetHeight;
+        startRotation = getRotation();
+
+        if (event.target === resizeHandle) {
+            interaction = 'resize';
+        } else if (event.target === rotateHandle) {
+            interaction = 'rotate';
+            const center = getCenter();
+            lastPointerAngle = Math.atan2(event.clientY - center.y, event.clientX - center.x);
+        } else if (event.target === deleteButton) {
+            interaction = 'delete';
+        } else {
+            interaction = 'move';
+        }
+    });
+
+    imageLayer.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== activePointerId) return;
+        if (interaction === 'move') {
+            imageLayer.style.left = `${startLeft + event.clientX - startX}px`;
+            imageLayer.style.top = `${startTop + event.clientY - startY}px`;
+        } else if (interaction === 'resize') {
+            const angle = startRotation * Math.PI / 180;
+            const deltaX = event.clientX - startX;
+            const deltaY = event.clientY - startY;
+            const localX = deltaX * Math.cos(angle) + deltaY * Math.sin(angle);
+            const localY = -deltaX * Math.sin(angle) + deltaY * Math.cos(angle);
+            const scale = Math.max(40 / startWidth, 40 / startHeight,
+                (startWidth + localX) / startWidth, (startHeight + localY) / startHeight);
+            imageLayer.style.width = `${startWidth * scale}px`;
+            imageLayer.style.height = `${startHeight * scale}px`;
+        } else if (interaction === 'rotate') {
+            const center = getCenter();
+            const pointerAngle = Math.atan2(event.clientY - center.y, event.clientX - center.x);
+            let angleDelta = pointerAngle - lastPointerAngle;
+            if (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+            if (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+            startRotation += angleDelta * 180 / Math.PI;
+            lastPointerAngle = pointerAngle;
+            imageLayer.dataset.rotation = startRotation;
+            imageLayer.style.transform = `rotate(${startRotation}deg)`;
+        }
+    });
+
+    imageLayer.addEventListener('pointerup', (event) => {
+        if (event.pointerId !== activePointerId) return;
+        const wasDelete = interaction === 'delete';
+        activePointerId = null;
+        interaction = null;
+        if (wasDelete) deleteSticker(imageLayer);
+    });
+    imageLayer.addEventListener('pointercancel', () => {
+        activePointerId = null;
+        interaction = null;
+    });
 }
 
 canvasContainer.addEventListener('dragover', (e) => {
@@ -806,21 +972,21 @@ canvasContainer.addEventListener('drop', (e) => {
         // showInfoMessage('Sticker added!');
         draggedStickerOriginal = null; // Reset dragged sticker
     } else {
-        // Handle dropped images as templates
-        const files = e.dataTransfer.files;
-        if (files.length > 0 && files[0].type.startsWith('image/')) {
-            const file = files[0];
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                // Clear the selected map when a custom image is uploaded
-                templateSelect.value = 'placeholder';
-                loadMapAndFloor('placeholder', 0); // Also load the placeholder map to reflect the cleared state
-                templateImage.src = event.target.result;
-                showInfoMessage('Image loaded!');
-            };
-            reader.readAsDataURL(file);
+        const files = Array.from(e.dataTransfer.files).filter(file => file.type.startsWith('image/'));
+        if (files.length > 0) {
+            files.forEach(file => addImageLayer(file, e.clientX, e.clientY));
+            showInfoMessage(files.length === 1 ? 'Image added to the board.' : 'Images added to the board.');
         } else {
             showInfoMessage('Please drop an image file.');
+        }
+    }
+});
+
+canvasContainer.addEventListener('click', (event) => {
+    if (event.target === drawingCanvas || event.target === canvasContainer) {
+        if (selectedImage) {
+            selectedImage.classList.remove('selected-image');
+            selectedImage = null;
         }
     }
 });
@@ -899,23 +1065,15 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// --- Image Upload for Template ---
+// --- Image Layer Upload ---
 
 imageUploadInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (file && file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            // Clear the selected map when a custom image is uploaded
-            templateSelect.value = 'placeholder';
-            loadMapAndFloor('placeholder', 0); // Also load the placeholder map to reflect the cleared state
-            templateImage.src = event.target.result;
-            showInfoMessage('Image loaded!');
-        };
-        reader.readAsDataURL(file);
-    } else {
-        showInfoMessage('Please select an image file.');
+    const files = Array.from(e.target.files || []);
+    files.forEach(file => addImageLayer(file));
+    if (files.length > 0) {
+        showInfoMessage(files.length === 1 ? 'Image added to the board.' : 'Images added to the board.');
     }
+    imageUploadInput.value = '';
 });
 
 // --- Map and Floor Selection ---
