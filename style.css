@@ -113,6 +113,11 @@ body {
     cursor: grabbing;
 }
 
+.map-text.dragging-text {
+    cursor: grabbing;
+    user-select: none;
+}
+
 .text-options-panel[hidden] {
     display: none !important;
 }

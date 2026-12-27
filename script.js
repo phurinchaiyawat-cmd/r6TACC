@@ -205,17 +205,19 @@ function addMapText(left, top) {
     });
 
     let activePointerId = null;
+    let isDragging = false;
+    let suppressedDragClick = null;
     let startX = 0;
     let startY = 0;
     let startLeft = 0;
     let startTop = 0;
 
     textElement.addEventListener('pointerdown', (event) => {
-        if (event.button !== 0 || document.activeElement === textElement) return;
-        event.preventDefault();
+        if (event.button !== 0) return;
         selectPlacedText(textElement);
         activePointerId = event.pointerId;
         textElement.setPointerCapture(activePointerId);
+        isDragging = false;
         startX = event.clientX;
         startY = event.clientY;
         startLeft = textElement.offsetLeft;
@@ -224,17 +226,70 @@ function addMapText(left, top) {
 
     textElement.addEventListener('pointermove', (event) => {
         if (event.pointerId !== activePointerId) return;
+        const deltaX = event.clientX - startX;
+        const deltaY = event.clientY - startY;
+        if (!isDragging && Math.hypot(deltaX, deltaY) < 5) return;
+        if (!isDragging) {
+            isDragging = true;
+            textElement.classList.add('dragging-text');
+            if (document.activeElement === textElement) {
+                textElement.blur();
+            } else {
+                textElement.contentEditable = 'false';
+            }
+        }
         const maxLeft = canvasContainer.clientWidth - textElement.offsetWidth;
         const maxTop = canvasContainer.clientHeight - textElement.offsetHeight;
-        textElement.style.left = `${Math.max(0, Math.min(startLeft + event.clientX - startX, maxLeft))}px`;
-        textElement.style.top = `${Math.max(0, Math.min(startTop + event.clientY - startY, maxTop))}px`;
+        textElement.style.left = `${Math.max(0, Math.min(startLeft + deltaX, maxLeft))}px`;
+        textElement.style.top = `${Math.max(0, Math.min(startTop + deltaY, maxTop))}px`;
     });
 
     const finishTextDrag = (event) => {
-        if (event.pointerId === activePointerId) activePointerId = null;
+        if (event.pointerId !== activePointerId) return;
+        if (isDragging && event.type === 'pointerup') {
+            suppressedDragClick = {
+                expiresAt: performance.now() + 250,
+                x: event.clientX,
+                y: event.clientY
+            };
+        }
+        activePointerId = null;
+        if (isDragging) {
+            textElement.classList.remove('dragging-text');
+        }
+        isDragging = false;
     };
     textElement.addEventListener('pointerup', finishTextDrag);
     textElement.addEventListener('pointercancel', finishTextDrag);
+    textElement.addEventListener('click', (event) => {
+        if (suppressedDragClick) {
+            const isDragClick = performance.now() < suppressedDragClick.expiresAt &&
+                Math.hypot(event.clientX - suppressedDragClick.x, event.clientY - suppressedDragClick.y) < 5;
+            suppressedDragClick = null;
+            if (isDragClick) {
+                event.preventDefault();
+                return;
+            }
+        }
+        if (event.detail > 1) return;
+        textElement.contentEditable = 'true';
+        textElement.focus();
+
+        let caretRange = document.caretRangeFromPoint?.(event.clientX, event.clientY);
+        if (!caretRange && document.caretPositionFromPoint) {
+            const caretPosition = document.caretPositionFromPoint(event.clientX, event.clientY);
+            if (caretPosition) {
+                caretRange = document.createRange();
+                caretRange.setStart(caretPosition.offsetNode, caretPosition.offset);
+                caretRange.collapse(true);
+            }
+        }
+        if (caretRange && textElement.contains(caretRange.startContainer)) {
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(caretRange);
+        }
+    });
     textElement.addEventListener('dblclick', (event) => {
         event.stopPropagation();
         deleteSticker(textElement);
